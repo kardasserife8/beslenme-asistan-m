@@ -192,7 +192,7 @@ $('waterAdd').onclick=()=>{state.water=Math.min(30,state.water+1);save()};
 $('saveGoal').onclick=()=>{const n=Number($('goal').value);if(n>=500&&n<=10000){state.goal=n;save()}else alert('500 ile 10000 arasında bir hedef gir.')};
 $('clearMeals').onclick=()=>{if(confirm('Bugünkü tüm öğünleri silmek istiyor musun?')){state.meals=[];state.foods=[];save()}};
 
-$('addFood').textContent='Besini bul, hesapla ve kaydet';
+$('addFood').textContent='Besini bul, hesapla ve kaydet'; 
 
 $('foodKcal').style.display='none';
 $('foodProtein').style.display='none';

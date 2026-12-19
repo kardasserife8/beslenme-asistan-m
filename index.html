@@ -192,13 +192,118 @@ $('waterAdd').onclick=()=>{state.water=Math.min(30,state.water+1);save()};
 $('saveGoal').onclick=()=>{const n=Number($('goal').value);if(n>=500&&n<=10000){state.goal=n;save()}else alert('500 ile 10000 arasında bir hedef gir.')};
 $('clearMeals').onclick=()=>{if(confirm('Bugünkü tüm öğünleri silmek istiyor musun?')){state.meals=[];state.foods=[];save()}};
 
-$('addFood').onclick=()=>{
- const name=$('foodName').value.trim(),gram=Number($('foodGram').value),kcal=Number($('foodKcal').value);
- const protein=Number($('foodProtein').value)||0,carb=Number($('foodCarb').value)||0,fat=Number($('foodFat').value)||0;
- if(!name||gram<=0||kcal<0){alert('Besin adı, gram ve kalori bilgilerini gir.');return}
- state.foods.push({name,gram,cal:Math.round(kcal*gram/100),protein:+(protein*gram/100).toFixed(1),carb:+(carb*gram/100).toFixed(1),fat:+(fat*gram/100).toFixed(1)});
- $('foodName').value='';save();
+$('addFood').textContent='Besini bul, hesapla ve kaydet';
+
+$('foodKcal').style.display='none';
+$('foodProtein').style.display='none';
+$('foodCarb').style.display='none';
+$('foodFat').style.display='none';
+
+$('addFood').onclick=async()=>{
+ const name=$('foodName').value.trim();
+ const gram=Number($('foodGram').value);
+
+ if(!name||gram<=0){
+  alert('Besin adını ve gramını gir.');
+  return;
+ }
+
+ const foods=[
+ ['yumurta',143,12.6,0.7,9.5],
+ ['haşlanmış yumurta',155,12.6,1.1,10.6],
+ ['tavuk göğsü',165,31,0,3.6],
+ ['ızgara tavuk',165,31,0,3.6],
+ ['tavuk but',209,26,0,10.9],
+ ['dana kıyma',250,26,0,17],
+ ['köfte',250,17,8,17],
+ ['somon',208,20,0,13],
+ ['ton balığı',116,26,0,1],
+ ['beyaz peynir',264,14,3,21],
+ ['kaşar peyniri',350,25,2,27],
+ ['lor peyniri',98,18,3,2],
+ ['yoğurt',61,3.5,4.7,3.3],
+ ['süzme yoğurt',97,9,4,5],
+ ['ayran',35,2,3,1.5],
+ ['süt',61,3.2,4.8,3.3],
+ ['kefir',55,3.3,4.8,2],
+ ['ekmek',265,9,49,3.2],
+ ['tam buğday ekmeği',247,13,41,4.2],
+ ['lavaş',290,9,55,2],
+ ['pirinç pilavı',130,2.7,28,0.3],
+ ['bulgur pilavı',120,3.1,21,3],
+ ['makarna',158,5.8,31,0.9],
+ ['haşlanmış patates',87,1.9,20,0.1],
+ ['patates kızartması',312,3.4,41,15],
+ ['yulaf',389,16.9,66.3,6.9],
+ ['muz',89,1.1,22.8,0.3],
+ ['elma',52,0.3,13.8,0.2],
+ ['portakal',47,0.9,11.8,0.1],
+ ['çilek',32,0.7,7.7,0.3],
+ ['avokado',160,2,8.5,14.7],
+ ['domates',18,0.9,3.9,0.2],
+ ['salatalık',15,0.7,3.6,0.1],
+ ['brokoli',34,2.8,6.6,0.4],
+ ['zeytin',145,1,4,15],
+ ['zeytinyağı',884,0,0,100],
+ ['badem',579,21,22,50],
+ ['ceviz',654,15,14,65],
+ ['mercimek',116,9,20,0.4],
+ ['nohut',164,8.9,27.4,2.6],
+ ['kuru fasulye',127,8.7,22.8,0.5],
+ ['menemen',110,6,5,7],
+ ['lahmacun',250,10,30,10],
+ ['mantı',220,9,30,7],
+ ['pizza',266,11,33,10],
+ ['çikolata',546,4.9,61,31]
+ ];
+
+ const norm=s=>s.toLocaleLowerCase('tr-TR')
+  .replace(/ı/g,'i')
+  .normalize('NFD')
+  .replace(/[\u0300-\u036f]/g,'')
+  .trim();
+
+ let food=foods.find(f=>norm(name)===norm(f[0]));
+
+ if(!food){
+  try{
+   const url='https://world.openfoodfacts.org/cgi/search.pl?search_terms='+encodeURIComponent(name)+'&search_simple=1&action=process&json=1&page_size=10&fields=product_name,nutriments';
+   const response=await fetch(url);
+   const data=await response.json();
+   const p=data.products?.find(x=>x.nutriments?.['energy-kcal_100g']!=null);
+   if(p){
+    const n=p.nutriments;
+    food=[
+     p.product_name||name,
+     Number(n['energy-kcal_100g'])||0,
+     Number(n.proteins_100g)||0,
+     Number(n.carbohydrates_100g)||0,
+     Number(n.fat_100g)||0
+    ];
+   }
+  }catch(e){}
+ }
+
+ if(!food){
+  alert('Bu besini bulamadım. İsmini daha açık yazmayı dene.');
+  return;
+ }
+
+ state.foods.push({
+  name,
+  gram,
+  cal:Math.round(food[1]*gram/100),
+  protein:+(food[2]*gram/100).toFixed(1),
+  carb:+(food[3]*gram/100).toFixed(1),
+  fat:+(food[4]*gram/100).toFixed(1)
+ });
+
+ $('foodName').value='';
+ save();
+ alert('Besin hesaplandı ve günlüğe eklendi!');
 };
+
+
 
 $('addSport').onclick=()=>{
  const minutes=Number($('sportMinutes').value),met=Number($('sportType').value);

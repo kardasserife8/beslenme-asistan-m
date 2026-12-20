@@ -112,7 +112,12 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:20px 10px}
 <button id="addSport">Egzersizi kaydet</button>
 <div id="sportList" class="sub"></div>
 </section>
-
+<section class="card">
+ <h2>📅 Geçmiş günlerim</h2>
+ <label for="journalDate">Bir gün seç:</label>
+ <input type="date" id="journalDate">
+ <div id="journalView">Geçmiş kayıtların burada görünecek.</div>
+</section>
 <section class="card">
 <h2>📊 Günlük özet</h2>
 <div id="dailyReport">Henüz veri yok.</div>
@@ -125,17 +130,41 @@ const key='beslenme-asistanim-v1';
 let state=JSON.parse(localStorage.getItem(key)||'{}');
 
 function todayKey(){return new Date().toLocaleDateString('sv-SE')}
-
 function fresh(){
- if(state.day!==todayKey())state={...state,day:todayKey(),meals:[],foods:[],sports:[],water:0,goal:state.goal||2000};
+ const today=todayKey();
+ state.history=state.history||{};
+ if(state.day && state.day!==today){
+  state.history[state.day]={
+   day:state.day,
+   meals:state.meals||[],
+   foods:state.foods||[],
+   sports:state.sports||[],
+   water:state.water||0,
+   goal:state.goal||2000
+  };
+  state={...state,day:today,meals:[],foods:[],sports:[],water:0,goal:state.goal||2000};
+ }
+ state.day=state.day||today;
  state.meals=state.meals||[];
  state.foods=state.foods||[];
  state.sports=state.sports||[];
  state.water=state.water||0;
  state.goal=state.goal||2000;
 }
-function save(){localStorage.setItem(key,JSON.stringify(state));render()}
 
+function save(){
+ state.history=state.history||{};
+ state.history[state.day]={
+  day:state.day,
+  meals:state.meals||[],
+  foods:state.foods||[],
+  sports:state.sports||[],
+  water:state.water||0,
+  goal:state.goal||2000
+ };
+ localStorage.setItem(key,JSON.stringify(state));
+ render();
+}
 function render(){
  $('today').textContent=new Date().toLocaleDateString('tr-TR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
  const total=state.meals.reduce((s,m)=>s+Number(m.cal||0),0)+state.foods.reduce((s,f)=>s+Number(f.cal||0),0);
@@ -337,6 +366,29 @@ $('findBarcode').onclick=async()=>{
 };
 
 render();
+ function renderJournal(){
+ const date=$('journalDate').value;
+ const data=date===state.day?state:state.history?.[date];
+ const box=$('journalView');
+ if(!data){
+  box.textContent='Bu gün için kayıt bulunamadı.';
+  return;
+ }
+ let html='<h3>Günlük kayıtlar</h3>';
+ html+='<p>Hedef: '+data.goal+' kcal | Su: '+data.water+' bardak</p>';
+ html+='<h4>Yediklerim</h4>';
+ [...(data.meals||[]),...(data.foods||[])].forEach(f=>{
+  html+='<p>🥗 '+f.name+' — '+(f.cal||0)+' kcal</p>';
+ });
+ html+='<h4>Sporlarım</h4>';
+ (data.sports||[]).forEach(s=>{
+  html+='<p>🏃 '+s.name+' — '+s.minutes+' dk, '+s.cal+' kcal</p>';
+ });
+ box.innerHTML=html;
+}
+$('journalDate').value=state.day;
+$('journalDate').addEventListener('change',renderJournal);
+renderJournal();
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 </script>
 </body></html>
